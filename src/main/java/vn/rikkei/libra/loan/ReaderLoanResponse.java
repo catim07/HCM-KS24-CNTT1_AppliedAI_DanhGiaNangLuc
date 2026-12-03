@@ -1,0 +1,46 @@
+package vn.rikkei.libra.loan;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+public record ReaderLoanResponse(
+        Long id,
+        Long bookId,
+        String bookTitle,
+        LocalDate borrowedAt,
+        LocalDate dueDate,
+        LocalDate returnedAt,
+        Integer renewCount,
+        String status,
+        int overdueDays,
+        long lateFee) {
+
+    private static final long DAILY_LATE_FEE = 5000L;
+
+    public static ReaderLoanResponse from(Loan loan, LocalDate today) {
+        String status;
+        int overdueDays;
+        if (loan.getReturnedAt() != null) {
+            status = "RETURNED";
+            overdueDays = (int) Math.max(0, ChronoUnit.DAYS.between(loan.getDueDate(), loan.getReturnedAt()));
+        } else if (loan.getDueDate().isBefore(today)) {
+            status = "OVERDUE";
+            overdueDays = (int) Math.max(0, ChronoUnit.DAYS.between(loan.getDueDate(), today));
+        } else {
+            status = "ACTIVE";
+            overdueDays = 0;
+        }
+        long lateFee = overdueDays * DAILY_LATE_FEE;
+        return new ReaderLoanResponse(
+                loan.getId(),
+                loan.getBook().getId(),
+                loan.getBook().getTitle(),
+                loan.getBorrowedAt(),
+                loan.getDueDate(),
+                loan.getReturnedAt(),
+                loan.getRenewCount(),
+                status,
+                overdueDays,
+                lateFee);
+    }
+}
